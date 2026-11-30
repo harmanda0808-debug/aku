@@ -1,0 +1,1424 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catatan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            stonewarm: {
+              50: '#F7F6F2',
+              100: '#EFEDE7',
+              200: '#E2DFD7',
+              300: '#CFCBC0',
+              600: '#5C5852',
+              700: '#423F3B',
+              800: '#232624',
+              900: '#1B1E1C',
+              950: '#161817'
+            },
+            sage: {
+              50: '#F1F5F2',
+              100: '#E0EAE3',
+              200: '#C3D7CA',
+              500: '#5E826C',
+              600: '#4F6F5B',
+              700: '#3E5848'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-enter {
+      animation: fadeSlide 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-stonewarm-50 text-stonewarm-900 dark:bg-stonewarm-950 dark:text-stonewarm-100 transition-colors duration-200">
+
+  <!-- Toast Notifikasi Ringkas -->
+  <div id="toastHost" class="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       LAYAR OTENTIKASI (MASUK / BUAT AKUN)
+  ========================================================== -->
+  <div id="authScreen" class="hidden min-h-screen flex flex-col justify-center items-center px-4 py-8">
+    <div class="w-full max-w-sm space-y-6 anim-enter">
+      <!-- Header Minimalis Auth -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sage-600 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+          </div>
+          <span class="text-base font-semibold tracking-tight">Catatan</span>
+        </div>
+
+        <button onclick="toggleDarkMode()" aria-label="Tema" class="p-2 rounded-xl text-stonewarm-600 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800 transition">
+          <svg class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Kartu Formulir Masuk / Daftar Akun -->
+      <div class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-5 space-y-4 shadow-2xs">
+        <!-- Switcher Mode Auth -->
+        <div class="grid grid-cols-2 gap-1 bg-stonewarm-100 dark:bg-stonewarm-950 p-1 rounded-xl">
+          <button type="button" id="authTabLogin" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition">
+            Masuk
+          </button>
+          <button type="button" id="authTabRegister" onclick="switchAuthMode('register')" class="py-2 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition">
+            Buat Akun
+          </button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3">
+          <div id="authDisplayNameField" class="hidden">
+            <input
+              type="text"
+              id="authDisplayName"
+              placeholder="Nama tampilan (opsional)"
+              autocomplete="name"
+              class="w-full px-3.5 py-2.5 text-sm bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500"
+            />
+          </div>
+
+          <div>
+            <input
+              type="text"
+              id="authUsername"
+              placeholder="Username"
+              autocomplete="username"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500"
+            />
+          </div>
+
+          <div>
+            <input
+              type="password"
+              id="authPassword"
+              placeholder="Kata sandi"
+              autocomplete="current-password"
+              required
+              class="w-full px-3.5 py-2.5 text-sm bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            id="authSubmitBtn"
+            class="w-full py-2.5 rounded-xl text-sm font-medium bg-sage-600 hover:bg-sage-700 active:bg-sage-700 text-white transition"
+          >
+            Masuk
+          </button>
+        </form>
+
+        <!-- Pintasan Akun Tersimpan di Perangkat (Jika Ada) -->
+        <div id="savedAccountsBox" class="hidden pt-3 border-t border-stonewarm-100 dark:border-stonewarm-800 space-y-2">
+          <span class="block text-[11px] text-stonewarm-600 dark:text-stonewarm-300">Akun di perangkat ini</span>
+          <div id="savedAccountsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APLIKASI UTAMA (SETELAH MASUK)
+  ========================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+    <!-- Navigasi Atas Ringkas -->
+    <header class="sticky top-0 z-30 bg-stonewarm-50/95 dark:bg-stonewarm-950/95 backdrop-blur border-b border-stonewarm-200 dark:border-stonewarm-800">
+      <div class="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+        <!-- Tab Utama (1 Kata per Tab) -->
+        <nav class="flex items-center gap-1" role="tablist">
+          <button id="nav-write" onclick="setView('write')" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 bg-sage-600 text-white">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span>Tulis</span>
+          </button>
+
+          <button id="nav-lists" onclick="setView('lists')" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 text-stonewarm-700 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            <span>Daftar</span>
+          </button>
+
+          <button id="nav-search" onclick="setView('search')" class="nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 text-stonewarm-700 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <span>Cari</span>
+          </button>
+        </nav>
+
+        <!-- Kanan: Dark Mode & Akun/Backup -->
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleDarkMode()" aria-label="Tema" class="p-2 rounded-xl text-stonewarm-700 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800 transition">
+            <svg class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+            <svg class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          </button>
+
+          <button onclick="openAccountModal()" aria-label="Akun" class="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-xl bg-stonewarm-100 dark:bg-stonewarm-900 hover:bg-stonewarm-200 dark:hover:bg-stonewarm-800 text-xs font-medium transition max-w-[130px]">
+            <span id="headerUserAvatar" class="w-5 h-5 rounded-full bg-sage-600 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">U</span>
+            <span id="headerUserName" class="truncate">Akun</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5">
+
+      <!-- =========================================================
+           1. VIEW: TULIS (SATU KETUKAN LANGSUNG MENULIS)
+      ========================================================== -->
+      <section id="view-write" class="space-y-4 anim-enter">
+        <!-- Baris Pemilih Daftar & Waktu Otomatis -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+            <select id="writeListSelect" aria-label="Daftar" class="w-full sm:w-auto max-w-xs px-3 py-2 text-sm font-medium bg-white dark:bg-stonewarm-900 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500 transition"></select>
+            <button type="button" onclick="openNewListModal(true)" title="Daftar Baru" class="px-2.5 py-2 rounded-xl bg-stonewarm-100 dark:bg-stonewarm-800 text-stonewarm-700 dark:text-stonewarm-200 hover:bg-stonewarm-200 dark:hover:bg-stonewarm-700 text-xs font-medium transition shrink-0">
+              + Daftar
+            </button>
+          </div>
+
+          <!-- Penanda Waktu Otomatis -->
+          <div id="liveClockBadge" class="text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300/80 px-2.5 py-1 rounded-lg bg-stonewarm-100/80 dark:bg-stonewarm-900">
+            --
+          </div>
+        </div>
+
+        <!-- Lembar Tulis Bersih -->
+        <div class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-4 sm:p-5 space-y-3 shadow-2xs">
+          <input
+            type="text"
+            id="noteTitleInput"
+            placeholder="Judul (opsional)"
+            class="w-full text-base sm:text-lg font-semibold bg-transparent border-b border-stonewarm-100 dark:border-stonewarm-800 pb-2.5 focus:outline-none focus:border-sage-500 placeholder:text-stonewarm-300 dark:placeholder:text-stonewarm-600"
+          />
+
+          <textarea
+            id="noteContentInput"
+            rows="9"
+            placeholder="Tulis catatan..."
+            class="w-full text-sm sm:text-base leading-relaxed bg-transparent resize-y focus:outline-none placeholder:text-stonewarm-300 dark:placeholder:text-stonewarm-600"
+          ></textarea>
+        </div>
+
+        <!-- Tombol Simpan -->
+        <div class="flex items-center justify-end">
+          <button
+            type="button"
+            onclick="saveNewNote()"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-medium bg-sage-600 hover:bg-sage-700 active:bg-sage-700 text-white transition shadow-2xs"
+          >
+            Simpan
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           2. VIEW: DAFTAR (FOKUS PER DAFTAR, TANPA HAPUS)
+      ========================================================== -->
+      <section id="view-lists" class="hidden space-y-4 anim-enter">
+        <!-- Sub-view A: Kartu Daftar -->
+        <div id="listsGridContainer" class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-stonewarm-100 dark:bg-stonewarm-900 p-1 rounded-xl">
+              <button id="tabActiveLists" onclick="setListFilter('active')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition">
+                Aktif
+              </button>
+              <button id="tabArchivedLists" onclick="setListFilter('archived')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition">
+                Arsip
+              </button>
+            </div>
+
+            <button onclick="openNewListModal(false)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-sage-600 hover:bg-sage-700 text-white transition">
+              <span>+ Daftar</span>
+            </button>
+          </div>
+
+          <div id="listsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          <div id="listsEmpty" class="hidden text-center py-12 text-xs text-stonewarm-600/70 dark:text-stonewarm-300/60">
+            Kosong
+          </div>
+        </div>
+
+        <!-- Sub-view B: Isi Catatan di dalam 1 Daftar Terpilih -->
+        <div id="singleListContainer" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-stonewarm-200 dark:border-stonewarm-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="backToAllLists()" class="p-2 rounded-xl hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800 transition shrink-0" aria-label="Kembali">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <h2 id="selectedListTitle" class="text-base font-semibold truncate">Daftar</h2>
+            </div>
+
+            <button onclick="quickWriteInSelectedList()" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-sage-600 hover:bg-sage-700 text-white transition shrink-0">
+              + Tulis
+            </button>
+          </div>
+
+          <div id="selectedListNotes" class="space-y-2.5"></div>
+          <div id="selectedListEmpty" class="hidden text-center py-12 text-xs text-stonewarm-600/70 dark:text-stonewarm-300/60">
+            Kosong
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           3. VIEW: CARI (PENCARIAN GLOBAL LINTAS SEMUA DAFTAR)
+      ========================================================== -->
+      <section id="view-search" class="hidden space-y-4 anim-enter">
+        <div class="relative">
+          <svg class="w-4 h-4 text-stonewarm-600/60 dark:text-stonewarm-300/50 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            type="text"
+            id="globalSearchInput"
+            oninput="runGlobalSearch()"
+            placeholder="Cari judul, isi, tambahan, daftar, tanggal, jam..."
+            class="w-full pl-10 pr-9 py-3 text-sm bg-white dark:bg-stonewarm-900 border border-stonewarm-200 dark:border-stonewarm-800 rounded-2xl focus:outline-none focus:ring-2 focus:ring-sage-500 transition"
+          />
+          <button id="clearSearchBtn" onclick="clearGlobalSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs text-stonewarm-600 hover:text-stonewarm-900 dark:text-stonewarm-300">
+            ✕
+          </button>
+        </div>
+
+        <div id="searchResultsList" class="space-y-2.5"></div>
+        <div id="searchEmptyState" class="hidden text-center py-12 text-xs text-stonewarm-600/70 dark:text-stonewarm-300/60">
+          Tidak ditemukan
+        </div>
+      </section>
+
+      <!-- =========================================================
+           4. VIEW: DETAIL CATATAN (APPEND-ONLY / JUJUR)
+      ========================================================== -->
+      <section id="view-detail" class="hidden space-y-4 anim-enter">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="closeNoteDetail()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-stonewarm-100 dark:bg-stonewarm-900 hover:bg-stonewarm-200 dark:hover:bg-stonewarm-800 transition">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Kembali</span>
+          </button>
+
+          <span id="detailListBadge" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sage-50 text-sage-700 dark:bg-sage-700/20 dark:text-sage-200">
+            Daftar
+          </span>
+        </div>
+
+        <!-- Catatan Utama (Terkunci Permanen) -->
+        <article class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 text-xs text-stonewarm-600 dark:text-stonewarm-300/70">
+            <span id="detailCreatedAt">--</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stonewarm-100 dark:bg-stonewarm-800 text-[11px]">
+              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Terkunci
+            </span>
+          </div>
+
+          <h1 id="detailTitle" class="text-lg font-semibold leading-snug"></h1>
+          <p id="detailContent" class="text-sm sm:text-base leading-relaxed whitespace-pre-line text-stonewarm-800 dark:text-stonewarm-200"></p>
+        </article>
+
+        <!-- Kronologi Catatan Lanjutan -->
+        <div id="appendsList" class="space-y-2.5"></div>
+
+        <!-- Lembar Kosong Tambahan (Append-Only) -->
+        <div class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-sage-700 dark:text-sage-200">Catatan lanjutan</span>
+            <span id="appendLiveClock" class="text-[11px] text-stonewarm-600 dark:text-stonewarm-300/70">--</span>
+          </div>
+          <textarea
+            id="appendInput"
+            rows="4"
+            placeholder="Catatan lanjutan..."
+            class="w-full text-sm leading-relaxed bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-sage-500 placeholder:text-stonewarm-300 dark:placeholder:text-stonewarm-600"
+          ></textarea>
+          <div class="flex justify-end">
+            <button
+              type="button"
+              onclick="saveAppendNote()"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-sage-600 hover:bg-sage-700 text-white transition"
+            >
+              Simpan
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MODAL: TAMBAH / UBAH NAMA DAFTAR
+  ========================================================== -->
+  <div id="listModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stonewarm-900 w-full max-w-sm rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-5 space-y-4 anim-enter">
+      <h3 id="listModalTitle" class="text-sm font-semibold">Daftar Baru</h3>
+      <input type="hidden" id="editListId" value="" />
+      <input
+        type="text"
+        id="listNameInput"
+        placeholder="Nama daftar..."
+        onkeydown="if(event.key==='Enter') submitListModal()"
+        class="w-full px-3.5 py-2.5 text-sm bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500"
+      />
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeListModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800 transition">
+          Batal
+        </button>
+        <button onclick="submitListModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-sage-600 hover:bg-sage-700 text-white transition">
+          Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: AKUN PENGGUNA, BACKUP PER AKUN & KELUAR
+  ========================================================== -->
+  <div id="accountModal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-stonewarm-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-5 space-y-5 anim-enter">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="modalUserAvatar" class="w-9 h-9 rounded-full bg-sage-600 text-white text-sm font-semibold flex items-center justify-center shrink-0">U</div>
+          <div class="min-w-0">
+            <h3 id="modalDisplayName" class="text-sm font-semibold truncate">Pengguna</h3>
+            <p id="modalUsername" class="text-xs text-stonewarm-600 dark:text-stonewarm-300/70 truncate">@username</p>
+          </div>
+        </div>
+        <button onclick="closeAccountModal()" class="p-1.5 rounded-lg text-stonewarm-600 hover:bg-stonewarm-100 dark:text-stonewarm-300 dark:hover:bg-stonewarm-800">✕</button>
+      </div>
+
+      <!-- Status Sinkronisasi -->
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200/70 dark:border-stonewarm-800 text-xs">
+        <span class="text-stonewarm-600 dark:text-stonewarm-300">Status</span>
+        <span class="inline-flex items-center gap-1.5 font-medium text-sage-700 dark:text-sage-200">
+          <span class="w-2 h-2 rounded-full bg-sage-500"></span>
+          Offline • Siap Sinkron
+        </span>
+      </div>
+
+      <!-- Ubah Nama Tampilan -->
+      <div class="space-y-1.5">
+        <span class="block text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300">Nama tampilan</span>
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="editDisplayNameInput"
+            placeholder="Nama tampilan"
+            class="flex-1 px-3 py-2 text-xs bg-stonewarm-50 dark:bg-stonewarm-950 border border-stonewarm-200 dark:border-stonewarm-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500"
+          />
+          <button onclick="updateDisplayName()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-stonewarm-800 dark:bg-stonewarm-700 text-white transition">
+            Simpan
+          </button>
+        </div>
+      </div>
+
+      <!-- Backup & Restore Khusus Akun Aktif -->
+      <div class="space-y-2 pt-3 border-t border-stonewarm-100 dark:border-stonewarm-800">
+        <span class="block text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300">Cadangan akun</span>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="exportDataJSON()" class="py-2.5 px-2 rounded-xl text-xs font-medium bg-stonewarm-100 dark:bg-stonewarm-800 hover:bg-stonewarm-200 dark:hover:bg-stonewarm-700 transition text-center">
+            Ekspor JSON
+          </button>
+          <button onclick="exportDataCSV()" class="py-2.5 px-2 rounded-xl text-xs font-medium bg-stonewarm-100 dark:bg-stonewarm-800 hover:bg-stonewarm-200 dark:hover:bg-stonewarm-700 transition text-center">
+            Ekspor CSV
+          </button>
+          <label class="py-2.5 px-2 rounded-xl text-xs font-medium bg-sage-50 text-sage-700 dark:bg-sage-700/20 dark:text-sage-200 hover:bg-sage-100 transition text-center cursor-pointer">
+            <span>Impor JSON</span>
+            <input type="file" accept=".json,application/json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tombol Keluar / Ganti Akun -->
+      <div class="pt-3 border-t border-stonewarm-100 dark:border-stonewarm-800">
+        <button onclick="logoutUser()" class="w-full py-2.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 transition">
+          Keluar Akun
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ARSITEKTUR MULTI-USER OFFLINE-FIRST & SIAP SINKRONISASI CLOUD
+     * ============================================================================
+     * - Registry Akun : localStorage['app_users']
+     * - Sesi Aktif    : localStorage['app_active_user_id']
+     * - Ruang Data    : localStorage['notes_data_<user_id>'] (terisolasi penuh per akun)
+     */
+
+    const GLOBAL_KEYS = {
+      USERS: 'app_users',
+      ACTIVE_USER: 'app_active_user_id',
+      THEME: 'catatan_app_theme_v1'
+    };
+
+    let usersRegistry = [];
+    let currentUser = null;
+    let lists = [];
+    let notes = [];
+
+    let authMode = 'login'; // 'login' | 'register'
+    let currentView = 'write';
+    let previousView = 'lists';
+    let listFilter = 'active';
+    let activeListId = null;
+    let activeNoteId = null;
+    let selectNewListAfterCreate = false;
+
+    // Utilitas ID Unik
+    function makeId(prefix = 'id') {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return `${prefix}_${crypto.randomUUID()}`;
+      }
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    // Hash sederhana untuk sandi lokal
+    function hashPasswordLocal(raw) {
+      let hash = 5381;
+      const str = String(raw || '');
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) + hash) + str.charCodeAt(i);
+      }
+      return 'h_' + (hash >>> 0).toString(16);
+    }
+
+    // Format Tanggal & Jam Lokal Ringkas (Contoh: 30 Nov 2026 • 16:41)
+    function formatDateTime(isoString) {
+      if (!isoString) return '';
+      const d = new Date(isoString);
+      const tgl = d.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+      const jam = d.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      return `${tgl} • ${jam}`;
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function toast(text) {
+      const host = document.getElementById('toastHost');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium bg-stonewarm-900 text-stonewarm-50 dark:bg-stonewarm-100 dark:text-stonewarm-900 shadow-md anim-enter';
+      el.textContent = text;
+      host.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    function updateLiveClocks() {
+      const nowFormatted = formatDateTime(new Date().toISOString());
+      const mainClock = document.getElementById('liveClockBadge');
+      const appendClock = document.getElementById('appendLiveClock');
+      if (mainClock) mainClock.textContent = nowFormatted;
+      if (appendClock) appendClock.textContent = nowFormatted;
+    }
+
+    // Tema Terang / Gelap
+    function initTheme() {
+      const saved = localStorage.getItem(GLOBAL_KEYS.THEME);
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(GLOBAL_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    // =========================================================================
+    // MANAJEMEN AKUN & ISOLASI PENYIMPANAN PER USER
+    // =========================================================================
+    function getUserStorageKey(userId) {
+      return `notes_data_${userId}`;
+    }
+
+    function loadUsersRegistry() {
+      try {
+        const raw = localStorage.getItem(GLOBAL_KEYS.USERS);
+        usersRegistry = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        usersRegistry = [];
+      }
+    }
+
+    function saveUsersRegistry() {
+      try {
+        localStorage.setItem(GLOBAL_KEYS.USERS, JSON.stringify(usersRegistry));
+      } catch (e) {
+        toast('Gagal menyimpan akun');
+      }
+    }
+
+    function loadUserWorkspace(user) {
+      currentUser = user;
+      localStorage.setItem(GLOBAL_KEYS.ACTIVE_USER, user.user_id);
+
+      try {
+        const rawData = localStorage.getItem(getUserStorageKey(user.user_id));
+        if (rawData) {
+          const parsed = JSON.parse(rawData);
+          lists = Array.isArray(parsed.lists) ? parsed.lists : [];
+          notes = Array.isArray(parsed.notes) ? parsed.notes : [];
+        } else {
+          // Inisialisasi daftar awal khusus untuk akun baru
+          const now = new Date().toISOString();
+          lists = [
+            {
+              id: makeId('list'),
+              user_id: user.user_id,
+              name: 'Catatan Umum',
+              archived: false,
+              created_at: now,
+              updated_at: now,
+              sync_status: 'local_only'
+            },
+            {
+              id: makeId('list'),
+              user_id: user.user_id,
+              name: 'Log Keputusan',
+              archived: false,
+              created_at: now,
+              updated_at: now,
+              sync_status: 'local_only'
+            }
+          ];
+          notes = [];
+          saveUserWorkspace();
+        }
+      } catch (e) {
+        lists = [];
+        notes = [];
+      }
+
+      updateHeaderUserUI();
+      showAppShell();
+    }
+
+    function saveUserWorkspace() {
+      if (!currentUser) return;
+      try {
+        const payload = {
+          user_id: currentUser.user_id,
+          updated_at: new Date().toISOString(),
+          lists,
+          notes
+        };
+        localStorage.setItem(getUserStorageKey(currentUser.user_id), JSON.stringify(payload));
+      } catch (e) {
+        toast('Gagal menyimpan data');
+      }
+    }
+
+    function updateHeaderUserUI() {
+      if (!currentUser) return;
+      const label = currentUser.display_name || currentUser.username;
+      const initial = label.charAt(0).toUpperCase();
+      document.getElementById('headerUserName').textContent = label;
+      document.getElementById('headerUserAvatar').textContent = initial;
+    }
+
+    // Tampilan Auth vs App Shell
+    function showAuthScreen() {
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      renderSavedAccountsChips();
+      setTimeout(() => document.getElementById('authUsername').focus(), 40);
+    }
+
+    function showAppShell() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      populateWriteListSelect();
+      setView('write');
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      const tabLogin = document.getElementById('authTabLogin');
+      const tabRegister = document.getElementById('authTabRegister');
+      const displayField = document.getElementById('authDisplayNameField');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const passInput = document.getElementById('authPassword');
+
+      if (mode === 'login') {
+        tabLogin.className = 'py-2 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition';
+        tabRegister.className = 'py-2 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition';
+        displayField.classList.add('hidden');
+        submitBtn.textContent = 'Masuk';
+        passInput.setAttribute('autocomplete', 'current-password');
+      } else {
+        tabRegister.className = 'py-2 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition';
+        tabLogin.className = 'py-2 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition';
+        displayField.classList.remove('hidden');
+        submitBtn.textContent = 'Buat Akun';
+        passInput.setAttribute('autocomplete', 'new-password');
+      }
+    }
+
+    function renderSavedAccountsChips() {
+      const box = document.getElementById('savedAccountsBox');
+      const listEl = document.getElementById('savedAccountsList');
+      if (!usersRegistry || usersRegistry.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      listEl.innerHTML = usersRegistry
+        .map(
+          (u) => `
+          <button type="button" onclick="prefillUsername('${escapeHTML(u.username)}')" class="px-2.5 py-1 rounded-lg text-xs bg-stonewarm-100 dark:bg-stonewarm-800 hover:bg-sage-50 dark:hover:bg-sage-700/20 text-stonewarm-700 dark:text-stonewarm-200 transition">
+            @${escapeHTML(u.username)}
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function prefillUsername(username) {
+      switchAuthMode('login');
+      document.getElementById('authUsername').value = username;
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authPassword').focus();
+    }
+
+    function handleAuthSubmit(event) {
+      event.preventDefault();
+      const rawUsername = document.getElementById('authUsername').value.trim().toLowerCase();
+      const rawPassword = document.getElementById('authPassword').value;
+      const displayName = document.getElementById('authDisplayName').value.trim();
+
+      if (!rawUsername || !rawPassword) {
+        toast('Isi username dan sandi');
+        return;
+      }
+
+      if (authMode === 'register') {
+        if (rawUsername.length < 3) {
+          toast('Username minimal 3 karakter');
+          return;
+        }
+        const exists = usersRegistry.some((u) => u.username === rawUsername);
+        if (exists) {
+          toast('Username sudah terdaftar');
+          return;
+        }
+
+        const now = new Date().toISOString();
+        const newUser = {
+          user_id: makeId('usr'),
+          username: rawUsername,
+          display_name: displayName || rawUsername,
+          password_hash: hashPasswordLocal(rawPassword),
+          created_at: now,
+          updated_at: now
+        };
+
+        usersRegistry.push(newUser);
+        saveUsersRegistry();
+        document.getElementById('authForm').reset();
+        loadUserWorkspace(newUser);
+        toast('Akun dibuat');
+      } else {
+        const found = usersRegistry.find((u) => u.username === rawUsername);
+        if (!found || found.password_hash !== hashPasswordLocal(rawPassword)) {
+          toast('Username atau sandi salah');
+          return;
+        }
+
+        document.getElementById('authForm').reset();
+        loadUserWorkspace(found);
+      }
+    }
+
+    function logoutUser() {
+      closeAccountModal();
+      localStorage.removeItem(GLOBAL_KEYS.ACTIVE_USER);
+      currentUser = null;
+      lists = [];
+      notes = [];
+      activeListId = null;
+      activeNoteId = null;
+      switchAuthMode('login');
+      showAuthScreen();
+    }
+
+    // Modal Akun Pengguna
+    function openAccountModal() {
+      if (!currentUser) return;
+      const label = currentUser.display_name || currentUser.username;
+      document.getElementById('modalUserAvatar').textContent = label.charAt(0).toUpperCase();
+      document.getElementById('modalDisplayName').textContent = label;
+      document.getElementById('modalUsername').textContent = `@${currentUser.username}`;
+      document.getElementById('editDisplayNameInput').value = label;
+      document.getElementById('accountModal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('accountModal').classList.add('hidden');
+    }
+
+    function updateDisplayName() {
+      if (!currentUser) return;
+      const val = document.getElementById('editDisplayNameInput').value.trim();
+      if (!val) return;
+
+      currentUser.display_name = val;
+      currentUser.updated_at = new Date().toISOString();
+
+      const idx = usersRegistry.findIndex((u) => u.user_id === currentUser.user_id);
+      if (idx !== -1) {
+        usersRegistry[idx] = currentUser;
+        saveUsersRegistry();
+      }
+
+      updateHeaderUserUI();
+      document.getElementById('modalDisplayName').textContent = val;
+      document.getElementById('modalUserAvatar').textContent = val.charAt(0).toUpperCase();
+      toast('Nama diperbarui');
+    }
+
+    // =========================================================================
+    // NAVIGASI UTAMA & LANGSUNG TULIS
+    // =========================================================================
+    function setView(viewName) {
+      if (viewName !== 'detail') {
+        previousView = currentView === 'detail' ? previousView : currentView;
+      }
+      currentView = viewName;
+
+      ['write', 'lists', 'search', 'detail'].forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      ['write', 'lists', 'search'].forEach((tab) => {
+        const btn = document.getElementById(`nav-${tab}`);
+        if (!btn) return;
+        const isActive = viewName === tab || (viewName === 'detail' && previousView === tab);
+        if (isActive) {
+          btn.className = 'nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 bg-sage-600 text-white';
+        } else {
+          btn.className = 'nav-btn px-3.5 py-1.5 rounded-xl text-sm font-medium transition flex items-center gap-1.5 text-stonewarm-700 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800';
+        }
+      });
+
+      if (viewName === 'write') {
+        populateWriteListSelect(document.getElementById('writeListSelect').value);
+        setTimeout(() => document.getElementById('noteContentInput').focus(), 40);
+      } else if (viewName === 'lists') {
+        activeListId = null;
+        document.getElementById('listsGridContainer').classList.remove('hidden');
+        document.getElementById('singleListContainer').classList.add('hidden');
+        renderListsGrid();
+      } else if (viewName === 'search') {
+        setTimeout(() => document.getElementById('globalSearchInput').focus(), 40);
+        runGlobalSearch();
+      }
+    }
+
+    function populateWriteListSelect(selectedId = null) {
+      const select = document.getElementById('writeListSelect');
+      const activeLists = lists.filter((l) => !l.archived);
+      const pool = activeLists.length > 0 ? activeLists : lists;
+
+      select.innerHTML = pool
+        .map((l) => `<option value="${escapeHTML(l.id)}">${escapeHTML(l.name)}</option>`)
+        .join('');
+
+      if (selectedId && pool.some((l) => l.id === selectedId)) {
+        select.value = selectedId;
+      }
+    }
+
+    function saveNewNote() {
+      if (!currentUser) return;
+      const listId = document.getElementById('writeListSelect').value;
+      const title = document.getElementById('noteTitleInput').value.trim();
+      const content = document.getElementById('noteContentInput').value.trim();
+
+      if (!listId) {
+        toast('Pilih daftar');
+        return;
+      }
+      if (!content && !title) {
+        toast('Isi catatan masih kosong');
+        document.getElementById('noteContentInput').focus();
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const newNote = {
+        id: makeId('note'),
+        user_id: currentUser.user_id,
+        list_id: listId,
+        title: title,
+        content: content || title,
+        appends: [],
+        created_at: now,
+        updated_at: now,
+        sync_status: 'local_only'
+      };
+
+      notes.unshift(newNote);
+      saveUserWorkspace();
+
+      document.getElementById('noteTitleInput').value = '';
+      document.getElementById('noteContentInput').value = '';
+      document.getElementById('noteContentInput').focus();
+      toast('Tersimpan');
+    }
+
+    // =========================================================================
+    // MANAJEMEN DAFTAR (TANPA HAPUS, ADA ARSIP)
+    // =========================================================================
+    function setListFilter(mode) {
+      listFilter = mode;
+      const tabActive = document.getElementById('tabActiveLists');
+      const tabArchived = document.getElementById('tabArchivedLists');
+
+      if (mode === 'active') {
+        tabActive.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition';
+        tabArchived.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition';
+      } else {
+        tabArchived.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-stonewarm-800 shadow-2xs transition';
+        tabActive.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-stonewarm-600 dark:text-stonewarm-300 transition';
+      }
+      renderListsGrid();
+    }
+
+    function renderListsGrid() {
+      const grid = document.getElementById('listsGrid');
+      const empty = document.getElementById('listsEmpty');
+      const filtered = lists.filter((l) => (listFilter === 'archived' ? l.archived : !l.archived));
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered
+        .map((list) => {
+          const count = notes.filter((n) => n.list_id === list.id).length;
+          return `
+            <div class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-4 flex flex-col justify-between gap-3 hover:border-sage-500/60 transition">
+              <div onclick="openSingleList('${list.id}')" class="cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm sm:text-base font-semibold truncate">${escapeHTML(list.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-stonewarm-100 dark:bg-stonewarm-800 text-stonewarm-700 dark:text-stonewarm-300 shrink-0">
+                    ${count}
+                  </span>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-stonewarm-100 dark:border-stonewarm-800 flex items-center justify-end gap-2 text-xs">
+                <button onclick="openRenameListModal('${list.id}')" class="px-2.5 py-1 rounded-lg text-stonewarm-600 dark:text-stonewarm-300 hover:bg-stonewarm-100 dark:hover:bg-stonewarm-800 transition">
+                  Ubah Nama
+                </button>
+                <button onclick="toggleArchiveList('${list.id}')" class="px-2.5 py-1 rounded-lg text-sage-700 dark:text-sage-200 hover:bg-sage-50 dark:hover:bg-sage-700/20 transition">
+                  ${list.archived ? 'Pulihkan' : 'Arsipkan'}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openSingleList(listId) {
+      const list = lists.find((l) => l.id === listId);
+      if (!list) return;
+
+      activeListId = listId;
+      document.getElementById('selectedListTitle').textContent = list.name;
+      document.getElementById('listsGridContainer').classList.add('hidden');
+      document.getElementById('singleListContainer').classList.remove('hidden');
+
+      const listNotes = notes
+        .filter((n) => n.list_id === listId)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+      const container = document.getElementById('selectedListNotes');
+      const empty = document.getElementById('selectedListEmpty');
+
+      if (listNotes.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = listNotes.map((n) => buildNotePreviewCard(n, false)).join('');
+    }
+
+    function backToAllLists() {
+      activeListId = null;
+      document.getElementById('singleListContainer').classList.add('hidden');
+      document.getElementById('listsGridContainer').classList.remove('hidden');
+      renderListsGrid();
+    }
+
+    function quickWriteInSelectedList() {
+      const targetId = activeListId;
+      setView('write');
+      if (targetId) populateWriteListSelect(targetId);
+    }
+
+    function openNewListModal(selectAfter = false) {
+      selectNewListAfterCreate = selectAfter;
+      document.getElementById('editListId').value = '';
+      document.getElementById('listModalTitle').textContent = 'Daftar Baru';
+      document.getElementById('listNameInput').value = '';
+      document.getElementById('listModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('listNameInput').focus(), 40);
+    }
+
+    function openRenameListModal(listId) {
+      const list = lists.find((l) => l.id === listId);
+      if (!list) return;
+      selectNewListAfterCreate = false;
+      document.getElementById('editListId').value = list.id;
+      document.getElementById('listModalTitle').textContent = 'Ubah Nama';
+      document.getElementById('listNameInput').value = list.name;
+      document.getElementById('listModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('listNameInput').focus(), 40);
+    }
+
+    function closeListModal() {
+      document.getElementById('listModal').classList.add('hidden');
+    }
+
+    function submitListModal() {
+      if (!currentUser) return;
+      const editId = document.getElementById('editListId').value;
+      const name = document.getElementById('listNameInput').value.trim();
+      if (!name) return;
+
+      const now = new Date().toISOString();
+      if (editId) {
+        const idx = lists.findIndex((l) => l.id === editId);
+        if (idx !== -1) {
+          lists[idx].name = name;
+          lists[idx].updated_at = now;
+          lists[idx].sync_status = 'pending_sync';
+        }
+        toast('Diperbarui');
+      } else {
+        const newList = {
+          id: makeId('list'),
+          user_id: currentUser.user_id,
+          name,
+          archived: false,
+          created_at: now,
+          updated_at: now,
+          sync_status: 'local_only'
+        };
+        lists.push(newList);
+        if (selectNewListAfterCreate) {
+          populateWriteListSelect(newList.id);
+        }
+        toast('Daftar dibuat');
+      }
+
+      saveUserWorkspace();
+      closeListModal();
+      populateWriteListSelect(document.getElementById('writeListSelect').value);
+      if (currentView === 'lists') renderListsGrid();
+    }
+
+    function toggleArchiveList(listId) {
+      const idx = lists.findIndex((l) => l.id === listId);
+      if (idx === -1) return;
+
+      if (!lists[idx].archived && lists.filter((l) => !l.archived).length <= 1) {
+        toast('Minimal 1 daftar aktif');
+        return;
+      }
+
+      lists[idx].archived = !lists[idx].archived;
+      lists[idx].updated_at = new Date().toISOString();
+      lists[idx].sync_status = 'pending_sync';
+
+      saveUserWorkspace();
+      populateWriteListSelect();
+      renderListsGrid();
+      toast(lists[idx].archived ? 'Diarsipkan' : 'Dipulihkan');
+    }
+
+    // =========================================================================
+    // DETAIL CATATAN JUJUR (APPEND-ONLY)
+    // =========================================================================
+    function buildNotePreviewCard(note, showListBadge = true) {
+      const listObj = lists.find((l) => l.id === note.list_id);
+      const listName = listObj ? listObj.name : 'Daftar';
+      const appendCount = (note.appends || []).length;
+      const timeLabel = formatDateTime(note.created_at);
+
+      return `
+        <article onclick="openNoteDetail('${note.id}')" class="bg-white dark:bg-stonewarm-900 rounded-2xl border border-stonewarm-200 dark:border-stonewarm-800 p-4 space-y-1.5 cursor-pointer hover:border-sage-500/70 transition">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-stonewarm-600 dark:text-stonewarm-300/70">
+            <span>${escapeHTML(timeLabel)}</span>
+            <div class="flex items-center gap-1.5">
+              ${appendCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-sage-50 text-sage-700 dark:bg-sage-700/20 dark:text-sage-200 font-medium">+${appendCount}</span>` : ''}
+              ${showListBadge ? `<span class="px-2 py-0.5 rounded-md bg-stonewarm-100 dark:bg-stonewarm-800 font-medium">${escapeHTML(listName)}</span>` : ''}
+            </div>
+          </div>
+
+          ${note.title ? `<h3 class="text-sm font-semibold line-clamp-1">${escapeHTML(note.title)}</h3>` : ''}
+          <p class="text-xs sm:text-sm text-stonewarm-700 dark:text-stonewarm-300 line-clamp-2 leading-relaxed">
+            ${escapeHTML(note.content)}
+          </p>
+        </article>
+      `;
+    }
+
+    function openNoteDetail(noteId) {
+      const note = notes.find((n) => n.id === noteId);
+      if (!note) return;
+
+      activeNoteId = noteId;
+      previousView = currentView === 'detail' ? previousView : currentView;
+      setView('detail');
+
+      const listObj = lists.find((l) => l.id === note.list_id);
+      document.getElementById('detailListBadge').textContent = listObj ? listObj.name : 'Daftar';
+      document.getElementById('detailCreatedAt').textContent = formatDateTime(note.created_at);
+
+      const titleEl = document.getElementById('detailTitle');
+      if (note.title) {
+        titleEl.textContent = note.title;
+        titleEl.classList.remove('hidden');
+      } else {
+        titleEl.classList.add('hidden');
+      }
+
+      document.getElementById('detailContent').textContent = note.content;
+      document.getElementById('appendInput').value = '';
+      renderAppends(note);
+    }
+
+    function renderAppends(note) {
+      const container = document.getElementById('appendsList');
+      const items = note.appends || [];
+
+      if (items.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = items
+        .map(
+          (app) => `
+          <div class="bg-sage-50/70 dark:bg-stonewarm-900/90 rounded-2xl border border-sage-200/80 dark:border-stonewarm-800 p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-sage-700 dark:text-sage-200 font-medium">
+              <span>${escapeHTML(formatDateTime(app.created_at))}</span>
+            </div>
+            <p class="text-sm leading-relaxed whitespace-pre-line text-stonewarm-800 dark:text-stonewarm-200">${escapeHTML(app.content)}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function saveAppendNote() {
+      if (!activeNoteId) return;
+      const text = document.getElementById('appendInput').value.trim();
+      if (!text) {
+        toast('Isi tambahan masih kosong');
+        document.getElementById('appendInput').focus();
+        return;
+      }
+
+      const idx = notes.findIndex((n) => n.id === activeNoteId);
+      if (idx === -1) return;
+
+      const now = new Date().toISOString();
+      if (!Array.isArray(notes[idx].appends)) {
+        notes[idx].appends = [];
+      }
+
+      notes[idx].appends.push({
+        id: makeId('app'),
+        content: text,
+        created_at: now
+      });
+      notes[idx].updated_at = now;
+      notes[idx].sync_status = 'pending_sync';
+
+      saveUserWorkspace();
+      document.getElementById('appendInput').value = '';
+      renderAppends(notes[idx]);
+      toast('Tersimpan');
+    }
+
+    function closeNoteDetail() {
+      const backTarget = previousView || 'lists';
+      setView(backTarget);
+      if (backTarget === 'lists' && activeListId) {
+        openSingleList(activeListId);
+      }
+    }
+
+    // =========================================================================
+    // PENCARIAN GLOBAL LINTAS SEMUA DAFTAR (AKTIF & ARSIP)
+    // =========================================================================
+    function runGlobalSearch() {
+      const input = document.getElementById('globalSearchInput');
+      const query = input.value.trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      clearBtn.classList.toggle('hidden', query.length === 0);
+
+      const resultsContainer = document.getElementById('searchResultsList');
+      const emptyState = document.getElementById('searchEmptyState');
+
+      const sorted = [...notes].sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+      const matched = sorted.filter((note) => {
+        if (!query) return true;
+        const listObj = lists.find((l) => l.id === note.list_id);
+        const listName = listObj ? listObj.name : '';
+        const formattedTime = formatDateTime(note.created_at);
+        const appendsText = (note.appends || [])
+          .map((a) => `${a.content} ${formatDateTime(a.created_at)}`)
+          .join(' ');
+
+        const haystack = [
+          note.title,
+          note.content,
+          listName,
+          formattedTime,
+          note.created_at,
+          appendsText
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        return haystack.includes(query);
+      });
+
+      if (matched.length === 0) {
+        resultsContainer.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      resultsContainer.innerHTML = matched.map((n) => buildNotePreviewCard(n, true)).join('');
+    }
+
+    function clearGlobalSearch() {
+      const input = document.getElementById('globalSearchInput');
+      input.value = '';
+      input.focus();
+      runGlobalSearch();
+    }
+
+    // =========================================================================
+    // BACKUP & RESTORE KHUSUS AKUN AKTIF (JSON / CSV)
+    // =========================================================================
+    function exportDataJSON() {
+      if (!currentUser) return;
+      const payload = {
+        app: 'CatatanBersih',
+        version: 2,
+        exported_at: new Date().toISOString(),
+        account: {
+          user_id: currentUser.user_id,
+          username: currentUser.username,
+          display_name: currentUser.display_name
+        },
+        lists,
+        notes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `catatan_${currentUser.username}_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('JSON diunduh');
+    }
+
+    function exportDataCSV() {
+      if (!currentUser) return;
+      const headers = ['Waktu Dibuat', 'Daftar', 'Judul', 'Catatan Utama', 'Catatan Tambahan'];
+      const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+
+      const rows = notes.map((n) => {
+        const listObj = lists.find((l) => l.id === n.list_id);
+        const appendsJoined = (n.appends || [])
+          .map((a) => `[${formatDateTime(a.created_at)}] ${a.content}`)
+          .join(' | ');
+
+        return [
+          formatDateTime(n.created_at),
+          listObj ? listObj.name : '',
+          n.title || '',
+          n.content || '',
+          appendsJoined
+        ]
+          .map(esc)
+          .join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `catatan_${currentUser.username}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast('CSV diunduh');
+    }
+
+    function importDataJSON(event) {
+      if (!currentUser) return;
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.lists) || !Array.isArray(data.notes)) {
+            throw new Error('Format tidak valid');
+          }
+
+          const listMap = new Map(lists.map((l) => [l.id, l]));
+          data.lists.forEach((l) => {
+            if (l && l.id && !listMap.has(l.id)) {
+              listMap.set(l.id, { ...l, user_id: currentUser.user_id });
+            }
+          });
+
+          const noteMap = new Map(notes.map((n) => [n.id, n]));
+          data.notes.forEach((n) => {
+            if (!n || !n.id) return;
+            if (!noteMap.has(n.id)) {
+              noteMap.set(n.id, { ...n, user_id: currentUser.user_id });
+            } else {
+              const existing = noteMap.get(n.id);
+              const appMap = new Map((existing.appends || []).map((a) => [a.id, a]));
+              (n.appends || []).forEach((a) => {
+                if (a && a.id && !appMap.has(a.id)) appMap.set(a.id, a);
+              });
+              existing.appends = Array.from(appMap.values());
+            }
+          });
+
+          lists = Array.from(listMap.values());
+          notes = Array.from(noteMap.values());
+          saveUserWorkspace();
+          populateWriteListSelect();
+          if (currentView === 'lists') renderListsGrid();
+          if (currentView === 'search') runGlobalSearch();
+          closeAccountModal();
+          toast('Data dipulihkan');
+        } catch (err) {
+          toast('File tidak valid');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // INISIALISASI APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadUsersRegistry();
+      updateLiveClocks();
+      setInterval(updateLiveClocks, 15000);
+
+      const savedActiveUserId = localStorage.getItem(GLOBAL_KEYS.ACTIVE_USER);
+      const activeUserObj = usersRegistry.find((u) => u.user_id === savedActiveUserId);
+
+      if (activeUserObj) {
+        loadUserWorkspace(activeUserObj);
+      } else {
+        showAuthScreen();
+      }
+    });
+  </script>
+</body>
+</html>
+```
